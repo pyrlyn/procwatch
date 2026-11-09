@@ -1,0 +1,5 @@
+# mach_timebase_info is the only macOS API used by procwatch that is missing from the bundled
+# platform libraries (libproc lives in platform.osx, host statistics in platform.darwin).
+package = procwatch.internal.mach
+headers = mach/mach_time.h
+headerFilter = mach/mach_time.h

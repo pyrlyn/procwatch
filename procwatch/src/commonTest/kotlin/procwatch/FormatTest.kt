@@ -1,0 +1,35 @@
+package procwatch
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class FormatTest {
+    @Test
+    fun bytes() {
+        assertEquals("0 B", formatBytes(0))
+        assertEquals("1023 B", formatBytes(1023))
+        assertEquals("1.0 KiB", formatBytes(1024))
+        assertEquals("1.5 KiB", formatBytes(1536))
+        assertEquals("3.25 GiB", formatBytes(3_489_660_928, decimals = 2))
+        assertEquals("-2 MiB", formatBytes(-2L * 1024 * 1024, decimals = 0))
+        assertEquals("8.0 EiB", formatBytes(Long.MAX_VALUE))
+        assertEquals("-8.0 EiB", formatBytes(Long.MIN_VALUE))
+    }
+
+    @Test
+    fun fixed() {
+        assertEquals("3.14", 3.14159.formatFixed(2))
+        assertEquals("2.50", 2.5.formatFixed(2))
+        assertEquals("-0.5", (-0.5).formatFixed(1))
+        assertEquals("0.0", (-0.01).formatFixed(1))
+        assertEquals("10", 9.6.formatFixed(0))
+        assertEquals("NaN", Double.NaN.formatFixed(2))
+        assertEquals("Inf", Double.POSITIVE_INFINITY.formatFixed(2))
+    }
+
+    @Test
+    fun percentOfZeroIsZero() {
+        assertEquals(0.0, percentOf(5, 0))
+        assertEquals(25.0, percentOf(1, 4))
+    }
+}
