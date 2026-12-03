@@ -4,11 +4,12 @@ import org.jetbrains.kotlin.konan.target.Family
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.dokka)
-    `maven-publish`
+    alias(libs.plugins.maven.publish)
 }
 
-group = "io.github.procwatch"
-version = "0.1.0"
+// Coordinates and POM metadata come from gradle.properties (GROUP, VERSION_NAME, POM_*).
+group = providers.gradleProperty("GROUP").get()
+version = providers.gradleProperty("VERSION_NAME").get()
 
 kotlin {
     explicitApi()

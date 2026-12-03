@@ -126,6 +126,22 @@ MonitorOptions(
 - Сокеты: на macOS через `proc_pidfdinfo`, на Linux — сопоставление inode из
   `/proc/<pid>/fd` с таблицами `/proc/<pid>/net/{tcp,tcp6,udp,udp6}`.
 
+## Using from Maven Central
+
+Releases go to Maven Central as `io.github.pyrlyn:procwatch` (a Kotlin Multiplatform library for
+`macosArm64`, `macosX64`, `linuxX64` and `linuxArm64`). The first release is `0.1.0-rc.2`; it is not published yet.
+
+```kotlin
+// build.gradle.kts of a Kotlin Multiplatform project
+repositories { mavenCentral() }
+
+kotlin {
+    sourceSets.nativeMain.dependencies {
+        implementation("io.github.pyrlyn:procwatch:0.1.0-rc.2")
+    }
+}
+```
+
 ## Сборка
 
 Нужен JDK 17+; Gradle Wrapper и тулчейн Kotlin/Native скачаются сами.
@@ -139,7 +155,7 @@ MonitorOptions(
 ```
 
 ```bash
-./gradlew :procwatch:publishToMavenLocal     # io.github.procwatch:procwatch:0.1.0
+./gradlew :procwatch:publishToMavenLocal     # io.github.pyrlyn:procwatch:0.1.0-rc.2
 ```
 
 Подключение из другого Kotlin Multiplatform проекта:
@@ -147,7 +163,7 @@ MonitorOptions(
 ```kotlin
 kotlin {
     sourceSets.nativeMain.dependencies {
-        implementation("io.github.procwatch:procwatch:0.1.0")
+        implementation("io.github.pyrlyn:procwatch:0.1.0-rc.2")
     }
 }
 ```
