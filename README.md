@@ -128,6 +128,22 @@ fields will be `null`; CPU and memory remain available.
 - Sockets: on macOS via `proc_pidfdinfo`, on Linux — by matching inodes from
   `/proc/<pid>/fd` with the tables in `/proc/<pid>/net/{tcp,tcp6,udp,udp6}`.
 
+## Using from Maven Central
+
+Releases go to Maven Central as `io.github.pyrlyn:procwatch` (a Kotlin Multiplatform library for
+`macosArm64`, `macosX64`, `linuxX64` and `linuxArm64`). The first release is `0.1.0-rc.2`; it is not published yet.
+
+```kotlin
+// build.gradle.kts of a Kotlin Multiplatform project
+repositories { mavenCentral() }
+
+kotlin {
+    sourceSets.nativeMain.dependencies {
+        implementation("io.github.pyrlyn:procwatch:0.1.0-rc.2")
+    }
+}
+```
+
 ## Build
 
 JDK 17+ is required; the Gradle Wrapper and the Kotlin/Native toolchain will be downloaded automatically.
@@ -141,7 +157,7 @@ JDK 17+ is required; the Gradle Wrapper and the Kotlin/Native toolchain will be 
 ```
 
 ```bash
-./gradlew :procwatch:publishToMavenLocal     # io.github.procwatch:procwatch:0.1.0
+./gradlew :procwatch:publishToMavenLocal     # io.github.pyrlyn:procwatch:0.1.0-rc.2
 ```
 
 Using it from another Kotlin Multiplatform project:
@@ -149,7 +165,7 @@ Using it from another Kotlin Multiplatform project:
 ```kotlin
 kotlin {
     sourceSets.nativeMain.dependencies {
-        implementation("io.github.procwatch:procwatch:0.1.0")
+        implementation("io.github.pyrlyn:procwatch:0.1.0-rc.2")
     }
 }
 ```
