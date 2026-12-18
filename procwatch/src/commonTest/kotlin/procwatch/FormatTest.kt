@@ -17,6 +17,25 @@ class FormatTest {
     }
 
     @Test
+    fun roundingUpToTheNextUnitPromotesTheUnit() {
+        assertEquals("1.0 MiB", formatBytes(1024L * 1024 - 1))
+        assertEquals("1.0 GiB", formatBytes(1024L * 1024 * 1024 - 1))
+        assertEquals("1 MiB", formatBytes(1024L * 1024 - 512, decimals = 0))
+        assertEquals("-1.0 MiB", formatBytes(-(1024L * 1024 - 1)))
+        // Just below the rounding threshold the unit stays the same.
+        assertEquals("1023.9 KiB", formatBytes(1024L * 1024 - 60))
+        assertEquals("1023.4 KiB", formatBytes(1024L * 1024 - 600))
+    }
+
+    @Test
+    fun manyDecimalsDoNotOverflowTheScaleFactor() {
+        assertEquals("1.5000000000000000000 KiB", formatBytes(1536, decimals = 19))
+        assertEquals("1.50000000000000000000 KiB", formatBytes(1536, decimals = 20))
+        assertEquals("1.5000000000000000000", 1.5.formatFixed(19))
+        assertEquals("-1.250000000000000000000", (-1.25).formatFixed(21))
+    }
+
+    @Test
     fun fixed() {
         assertEquals("3.14", 3.14159.formatFixed(2))
         assertEquals("2.50", 2.5.formatFixed(2))

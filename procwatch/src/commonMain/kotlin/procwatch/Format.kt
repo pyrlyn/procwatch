@@ -21,14 +21,32 @@ public fun formatBytes(bytes: Long, decimals: Int = 1): String {
         value /= 1024.0
         unit++
     }
+    var text = value.formatFixed(decimals)
+    // Rounding can push the mantissa up to 1024 (e.g. 1 MiB - 1 byte -> "1024.0 KiB").
+    // Use the next unit in that case.
+    if (unit < BYTE_UNITS.lastIndex && roundsToAtLeast1024(text)) {
+        value /= 1024.0
+        unit++
+        text = value.formatFixed(decimals)
+    }
     val sign = if (bytes < 0) "-" else ""
-    return "$sign${value.formatFixed(decimals)} ${BYTE_UNITS[unit]}"
+    return "$sign$text ${BYTE_UNITS[unit]}"
 }
+
+private fun roundsToAtLeast1024(text: String): Boolean =
+    (text.substringBefore('.').toLongOrNull() ?: 0L) >= 1024L
+
+/** Largest number of decimals for which 10^decimals fits in a Long. */
+private const val MAX_FIXED_DECIMALS = 18
 
 /** Kotlin/Native has no `String.format`; this renders a double with a fixed number of decimals. */
 internal fun Double.formatFixed(decimals: Int): String {
     if (isNaN()) return "NaN"
     if (isInfinite()) return if (this > 0) "Inf" else "-Inf"
+    // 10^19 and larger do not fit in a Long; extra digits beyond 18 decimals are zeros.
+    if (decimals > MAX_FIXED_DECIMALS) {
+        return formatFixed(MAX_FIXED_DECIMALS) + "0".repeat(decimals - MAX_FIXED_DECIMALS)
+    }
     var factor = 1L
     repeat(decimals) { factor *= 10 }
     val scaled = (abs(this) * factor).roundToLong()
