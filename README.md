@@ -144,6 +144,10 @@ kotlin {
 }
 ```
 
+## Documentation
+
+The notes in [docs/](docs/Home.md) cover the architecture, modules, build and usage (the repository is an Obsidian vault).
+
 ## Build
 
 JDK 17+ is required; the Gradle Wrapper and the Kotlin/Native toolchain will be downloaded automatically.
