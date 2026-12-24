@@ -36,6 +36,15 @@ class FormatTest {
     }
 
     @Test
+    fun manyDecimalsDoNotOverflowTheScaledValue() {
+        // 1023.5 * 10^17 and 10 * 10^18 do not fit in a Long.
+        assertEquals("1023.50000000000000000 KiB", formatBytes(1023L * 1024 + 512, decimals = 17))
+        assertEquals("10.0000000000000000000 KiB", formatBytes(10L * 1024, decimals = 19))
+        assertEquals("9.500000000000000000", 9.5.formatFixed(18))
+        assertEquals("-1023.5000000000000000", (-1023.5).formatFixed(16))
+    }
+
+    @Test
     fun fixed() {
         assertEquals("3.14", 3.14159.formatFixed(2))
         assertEquals("2.50", 2.5.formatFixed(2))
