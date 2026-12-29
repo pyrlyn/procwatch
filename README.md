@@ -1,3 +1,6 @@
+> [!WARNING]
+> **In development.** This project has no stable release yet.
+
 # procwatch
 
 A **Kotlin/Native** library for real-time monitoring of a process by PID:
