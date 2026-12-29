@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="procwatch logo" width="96" height="96">
+  </picture>
+</p>
+
 # procwatch
 
 A **Kotlin/Native** library for real-time monitoring of a process by PID:
