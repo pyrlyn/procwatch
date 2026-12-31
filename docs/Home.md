@@ -18,7 +18,7 @@ whole machine in real time, on macOS and Linux. Start with [[Overview]].
 
 ## Work with the code
 
-- [[Build]]: toolchain, Gradle tasks, tests and the publishing workflow.
+- [[Build]]: toolchain, Gradle tasks, tests, CI and the publishing workflow.
 - [[Usage]]: adding the dependency, the API entry points, errors, permissions and the
   command-line demo.
 

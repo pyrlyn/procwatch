@@ -62,11 +62,23 @@ No lint or formatting task is configured.
 
 ## CI and publishing
 
-The repository has one workflow,
-[`.github/workflows/publish-central.yml`](../.github/workflows/publish-central.yml). No workflow
-runs the tests on pull requests.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the tests. It starts on a push to
+`main` and once for a pull request to `main`, when it is opened, reopened or marked ready for
+review; drafts and later pushes start nothing. Comment `/ci` or `run ci` on the pull request to run
+it for the last commit ([`ci-command.yml`](../.github/workflows/ci-command.yml)); this needs write
+access. The jobs run in this order, and a failed one stops the rest:
 
-The workflow runs when a tag starting with `v` is pushed, on a macOS runner:
+| Job | Runner | What it runs |
+| --- | --- | --- |
+| `workflows` | Linux | `bash ci/cue/gen.sh check`: the workflow files match `ci/cue`. |
+| `linux` | `ubuntu-latest` | `./gradlew :procwatch:linuxX64Test` and the compilation of the demo. |
+| `macos` | `macos-latest` | `./gradlew :procwatch:macosArm64Test`. |
+| `manual-result` | Linux | Only on a manual run: copies the result to the commit. |
+
+No job runs the tests for `linuxArm64` or `macosX64`.
+
+[`.github/workflows/publish-central.yml`](../.github/workflows/publish-central.yml) runs when a tag
+starting with `v` is pushed, on a macOS runner:
 
 1. It checks that the tag equals `v` followed by `VERSION_NAME` from `gradle.properties` and
    stops otherwise.
