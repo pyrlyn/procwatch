@@ -100,6 +100,20 @@ class ProcFsTest {
         assertEquals(600, stat.cores[0].idle)
         assertEquals(60, stat.cores[1].user)
         assertEquals(1700000000, stat.bootTimeSeconds)
+        assertEquals(listOf(0, 1), stat.coreIds)
+    }
+
+    @Test
+    fun cpuStatKeepsTheNumbersOfOnlineCores() {
+        val text = """
+            cpu  90 0 0 0 0 0 0 0 0 0
+            cpu0 40 0 0 0 0 0 0 0 0 0
+            cpu3 30 0 0 0 0 0 0 0 0 0
+            cpu10 20 0 0 0 0 0 0 0 0 0
+        """.trimIndent()
+        val stat = ProcFs.parseCpuStat(text)
+        assertEquals(listOf(0, 3, 10), stat.coreIds)
+        assertEquals(listOf(40L, 30L, 20L), stat.cores.map { it.user })
     }
 
     @Test

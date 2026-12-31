@@ -49,7 +49,8 @@ public data class SystemCpu(
 /**
  * Utilisation of a single logical CPU core (0–100 %).
  *
- * @property index core index, as numbered by the OS (`cpu0`, `cpu1`…).
+ * @property index core index, as numbered by the OS (`cpu0`, `cpu1`…). Linux reports online cores
+ *   only, so the numbers can have gaps; a core that just came online shows 0 % for one sample.
  */
 public data class CoreUsage(
     val index: Int,

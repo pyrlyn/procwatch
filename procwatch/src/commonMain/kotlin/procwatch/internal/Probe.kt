@@ -93,7 +93,7 @@ internal class RawInterface(
 )
 
 internal class RawSystem(
-    /** One entry per logical core; the machine total is the sum of per-core deltas. */
+    /** One entry per online logical core; the machine total is the sum of per-core deltas. */
     val coreTicks: List<CpuTicks>,
     /** Whether [CpuTicks.ioWait] is meaningful on this platform. */
     val hasIoWait: Boolean,
@@ -103,4 +103,9 @@ internal class RawSystem(
     val loadAverage: LoadAverage,
     val interfaces: List<RawInterface>,
     val uptime: Duration,
+    /**
+     * OS number of the core at the same position of [coreTicks]. Linux leaves offline cores out, so
+     * there the numbers may have gaps and change between samples.
+     */
+    val coreIds: List<Int> = coreTicks.indices.toList(),
 )

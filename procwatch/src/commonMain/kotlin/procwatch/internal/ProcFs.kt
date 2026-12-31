@@ -118,9 +118,10 @@ internal object ProcFs {
     /** `/proc/<pid>/cmdline`: NUL-separated arguments. */
     fun parseCmdline(text: String): List<String> = text.split('\u0000').dropLastWhile { it.isEmpty() }
 
-    class CpuStat(val total: CpuTicks, val cores: List<CpuTicks>, val bootTimeSeconds: Long?)
+    /** @property coreIds the `N` of the `cpuN` line behind the entry of [cores] at the same position. */
+    class CpuStat(val total: CpuTicks, val coreIds: List<Int>, val cores: List<CpuTicks>, val bootTimeSeconds: Long?)
 
-    /** `/proc/stat`: the aggregate `cpu` line, one `cpuN` line per core, and `btime`. */
+    /** `/proc/stat`: the aggregate `cpu` line, one `cpuN` line per online core, and `btime`. */
     fun parseCpuStat(text: String): CpuStat {
         var total: CpuTicks? = null
         val cores = ArrayList<Pair<Int, CpuTicks>>()
@@ -139,7 +140,7 @@ internal object ProcFs {
             }
         }
         cores.sortBy { it.first }
-        return CpuStat(total ?: CpuTicks(0, 0, 0, 0), cores.map { it.second }, bootTime)
+        return CpuStat(total ?: CpuTicks(0, 0, 0, 0), cores.map { it.first }, cores.map { it.second }, bootTime)
     }
 
     class NetDevRow(

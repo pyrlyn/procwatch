@@ -1,12 +1,8 @@
 package procwatch.internal
 
-import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
-import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
-import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.posix.EINTR
@@ -58,11 +54,17 @@ internal fun readTextOrNull(path: String): String? = try {
     null
 }
 
-internal fun readLink(path: String): String? = memScoped {
-    val capacity = 4096
-    val buffer = allocArray<ByteVar>(capacity)
-    val n = readlink(path, buffer, capacity.convert())
-    if (n < 0) null else buffer.readBytes(n.toInt()).decodeToString()
+/** Target of a symbolic link, or `null` when it cannot be read. */
+internal fun readLink(path: String, initialCapacity: Int = 4096): String? {
+    var buffer = ByteArray(initialCapacity)
+    while (true) {
+        val target = buffer
+        val n = target.usePinned { readlink(path, it.addressOf(0), target.size.convert()) }
+        if (n < 0) return null
+        // readlink cuts a long target off without saying so; only a spare byte proves it is complete.
+        if (n < target.size) return target.decodeToString(0, n.toInt())
+        buffer = ByteArray(target.size * 2)
+    }
 }
 
 /** Entry names of a directory, without `.` and `..`. */
