@@ -52,7 +52,7 @@ binds `mach/mach_time.h` for the macOS targets, in the package `procwatch.intern
 | `commonTest` | `FormatTest.kt` | 3 | Byte and number formatting. |
 | `commonTest` | `internal/ProcFsTest.kt` | 13 | The `/proc` parsers, on fixed text. |
 | `commonTest` | `internal/SamplerTest.kt` | 9 | Rate and percentage arithmetic with a fake probe and clock. |
-| `nativeTest` | `LiveTest.kt` | 9 | The real operating system: the test process itself, a spawned `sleep` process and a local listening socket. `TestProcesses.kt` holds the helpers. |
+| `nativeTest` | `LiveTest.kt` | 10 | The real operating system: the test process itself, a spawned `sleep` process, a zombie and a local listening socket. `TestProcesses.kt` holds the helpers. |
 
 ### Other files
 
