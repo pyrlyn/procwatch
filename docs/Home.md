@@ -21,6 +21,7 @@ whole machine in real time, on macOS and Linux. Start with [[Overview]].
 - [[Build]]: toolchain, Gradle tasks, tests, CI and the publishing workflow.
 - [[Usage]]: adding the dependency, the API entry points, errors, permissions and the
   command-line demo.
+- [[remaining-work]]: what is left to do, by priority.
 
 ## Root files
 
