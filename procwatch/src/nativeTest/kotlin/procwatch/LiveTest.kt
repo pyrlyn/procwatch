@@ -128,15 +128,26 @@ class LiveTest {
     @Test
     fun watchCompletesWhenTheProcessExits() = runBlocking {
         val pid = spawnSleep(1)
-        assertTrue(ProcWatch.isAlive(pid))
+        assertTrue(ProcWatch.isAlive(pid), "sleep $pid is not alive")
         val reports = withTimeout(15.seconds) {
             ProcWatch.watch(pid, MonitorOptions(interval = 200.milliseconds, collectSystem = false)).toList()
         }
-        assertTrue(reports.isNotEmpty())
-        assertTrue(reports.all { it.pid == pid && it.info.name.contains("sleep") })
-        assertTrue(!ProcWatch.isAlive(pid))
+        assertTrue(reports.isNotEmpty(), "no reports")
+        assertTrue(reports.all { it.pid == pid && it.info.name.contains("sleep") }, "reports ${reports.map { it.summary() }}")
+        assertTrue(!ProcWatch.isAlive(pid), "sleep $pid is still alive")
         val monitor = runCatching { ProcWatch.monitor(pid) }
-        assertTrue(monitor.exceptionOrNull() is ProcessNotFoundException)
+        assertTrue(monitor.exceptionOrNull() is ProcessNotFoundException, "monitor $monitor")
+    }
+
+    @Test
+    fun zombieIsNotAlive() = runBlocking<Unit> {
+        ZombieProcess().use { zombie ->
+            withTimeout(10.seconds) {
+                while (ProcWatch.isAlive(zombie.pid)) kotlinx.coroutines.delay(20)
+            }
+            assertTrue(zombie.exists(), "process ${zombie.pid} was reaped, so this was no zombie")
+            assertFailsWith<ProcessNotFoundException> { ProcWatch.monitor(zombie.pid) }
+        }
     }
 
     @Test

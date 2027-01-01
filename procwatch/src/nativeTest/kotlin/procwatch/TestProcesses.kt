@@ -11,12 +11,14 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import platform.posix.AF_INET
+import platform.posix.SIGTERM
 import platform.posix.SOCK_STREAM
 import platform.posix.bind
 import platform.posix.clock
 import platform.posix.close
 import platform.posix.fgets
 import platform.posix.getsockname
+import platform.posix.kill
 import platform.posix.listen
 import platform.posix.memset
 import platform.posix.pclose
@@ -40,6 +42,36 @@ internal fun spawnSleep(seconds: Int): Int {
         }
         return line?.trim()?.toIntOrNull() ?: error("could not read pid: $line")
     } finally {
+        pclose(pipe)
+    }
+}
+
+/**
+ * A child that exits after a second and stays a zombie: the shell that started it has by then become
+ * another `sleep`, which never waits for children. Closing ends that `sleep`, and init reaps the zombie.
+ */
+internal class ZombieProcess : AutoCloseable {
+    private val pipe = popen("sleep 1 >/dev/null 2>&1 & echo \$\$ \$!; exec sleep 60 >/dev/null 2>&1", "r")
+        ?: error("popen failed")
+    private val parent: Int
+    val pid: Int
+
+    init {
+        val line = memScoped {
+            val buffer = allocArray<ByteVar>(64)
+            fgets(buffer, 64, pipe)?.toKString()
+        }
+        val pids = line.orEmpty().trim().split(' ').mapNotNull { it.toIntOrNull() }
+        check(pids.size == 2) { "could not read pids: $line" }
+        parent = pids[0]
+        pid = pids[1]
+    }
+
+    /** Whether the kernel still knows the PID; true for a zombie. */
+    fun exists(): Boolean = kill(pid, 0) == 0
+
+    override fun close() {
+        kill(parent, SIGTERM)
         pclose(pipe)
     }
 }
