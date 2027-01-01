@@ -234,6 +234,7 @@ internal class LinuxProbe : PlatformProbe {
         val uptime = readTextOrNull("/proc/uptime")?.substringBefore(' ')?.toDoubleOrNull()?.seconds ?: Duration.ZERO
         return RawSystem(
             coreTicks = cpu.cores,
+            coreIds = cpu.coreIds,
             hasIoWait = true,
             tickCounterBits = 64,
             memory = memory,

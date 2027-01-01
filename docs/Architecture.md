@@ -66,6 +66,10 @@ start.
   means one full core. `normalizedPercent` divides that by the number of logical cores.
 - Machine CPU load is computed per core from tick deltas, and the machine total is the sum of
   the per-core deltas. `tickDelta` tolerates wrap-around of the 32-bit counters macOS reports.
+- Cores are matched between samples by their OS number, because Linux lists online cores only. A
+  core missing from the previous sample has no window yet: it shows 0% and adds nothing to the total.
+- Thread usage is the CPU time spent since the previous thread list. A thread missing from that list
+  was created during the window. When the previous sample had no list at all, every thread shows 0%.
 - Rates of counters (disk bytes, context switches, page faults, interface bytes and packets) are
   the difference divided by the window, never negative.
 - The executable path and the arguments are read once, when the sampler is created.

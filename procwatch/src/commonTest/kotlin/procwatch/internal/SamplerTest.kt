@@ -55,7 +55,12 @@ private fun rawProcess(
     executablePath = "/bin/fake", arguments = listOf("fake"), threads = threads, network = null,
 )
 
-private fun rawSystem(cores: List<CpuTicks>, interfaces: List<RawInterface> = emptyList(), bits: Int = 64) = RawSystem(
+private fun rawSystem(
+    cores: List<CpuTicks>,
+    interfaces: List<RawInterface> = emptyList(),
+    bits: Int = 64,
+    coreIds: List<Int> = cores.indices.toList(),
+) = RawSystem(
     coreTicks = cores,
     hasIoWait = true,
     tickCounterBits = bits,
@@ -63,6 +68,7 @@ private fun rawSystem(cores: List<CpuTicks>, interfaces: List<RawInterface> = em
     loadAverage = LoadAverage(1.0, 0.5, 0.25),
     interfaces = interfaces,
     uptime = Duration.ZERO,
+    coreIds = coreIds,
 )
 
 private fun iface(name: String, rx: Long, tx: Long, up: Boolean = true, loopback: Boolean = false) =
@@ -128,6 +134,23 @@ class SamplerTest {
     }
 
     @Test
+    fun threadsAfterASampleWithoutThreadListShowNoSpike() {
+        probe.process = rawProcess(threads = null)
+        val sampler = ProcessSampler(42, MonitorOptions(collectThreads = true, collectSystem = false), probe, clock)
+        clock += 1.seconds
+        // An hour of CPU time, collected long before this one second window.
+        probe.process = rawProcess(threads = listOf(thread(1, 3_600_000_000_000)))
+        val first = assertNotNull(assertNotNull(sampler.next()).threads).single()
+        assertEquals(0.0, first.usagePercent)
+        assertEquals(3600.seconds, first.userTime)
+
+        clock += 1.seconds
+        probe.process = rawProcess(threads = listOf(thread(1, 3_600_250_000_000)))
+        val second = assertNotNull(assertNotNull(sampler.next()).threads).single()
+        assertEquals(25.0, second.usagePercent, 1e-9)
+    }
+
+    @Test
     fun exitedProcessEndsTheSampler() {
         val sampler = ProcessSampler(42, MonitorOptions(collectSystem = false), probe, clock)
         clock += 1.seconds
@@ -170,6 +193,33 @@ class SamplerTest {
         assertEquals(60.0, report.cpu.idlePercent, 1e-9)
         assertEquals(10.0, assertNotNull(report.cpu.ioWaitPercent), 1e-9)
         assertEquals(1.0, report.loadAverage.oneMinute)
+    }
+
+    @Test
+    fun coresAreMatchedByNumberWhenOneGoesOfflineAndReturns() {
+        fun core(user: Long, idle: Long) = CpuTicks(user, 0, 0, idle)
+        probe.system = rawSystem(listOf(core(1000, 0), core(0, 5000), core(200, 9000)))
+        val sampler = SystemSampler(probe, clock)
+
+        // Core 1 goes offline: core 2 is 25 % busy, not compared with core 1.
+        clock += 1.seconds
+        probe.system = rawSystem(listOf(core(1100, 0), core(225, 9075)), coreIds = listOf(0, 2))
+        val without = sampler.next().cpu
+        assertEquals(listOf(0, 2), without.cores.map { it.index })
+        assertEquals(listOf(100.0, 25.0), without.cores.map { it.usagePercent })
+        assertEquals(62.5, without.usagePercent, 1e-9)
+
+        // It returns: core 2 stays 25 % busy; core 1 has no window yet and does not touch the total.
+        clock += 1.seconds
+        probe.system = rawSystem(listOf(core(1200, 0), core(3000, 5000), core(250, 9150)))
+        val back = sampler.next().cpu
+        assertEquals(listOf(0, 1, 2), back.cores.map { it.index })
+        assertEquals(listOf(100.0, 0.0, 25.0), back.cores.map { it.usagePercent })
+        assertEquals(62.5, back.usagePercent, 1e-9)
+
+        clock += 1.seconds
+        probe.system = rawSystem(listOf(core(1300, 0), core(3050, 5050), core(275, 9225)))
+        assertEquals(listOf(100.0, 50.0, 25.0), sampler.next().cpu.cores.map { it.usagePercent })
     }
 
     @Test

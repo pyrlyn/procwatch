@@ -154,11 +154,15 @@ internal class ProcessSampler(
     }
 
     private fun threadReports(current: List<RawThread>, previous: List<RawThread>?, windowNanos: Double): List<ThreadReport> {
-        val before = previous?.associateBy { it.id }.orEmpty()
+        val before = previous?.associateBy { it.id }
         return current.map { thread ->
-            val old = before[thread.id]
-            // A thread missing from the previous sample was created during the window.
-            val spent = (thread.userNanos + thread.systemNanos) - (old?.let { it.userNanos + it.systemNanos } ?: 0L)
+            val total = thread.userNanos + thread.systemNanos
+            val spent = when {
+                // No list to compare with: lifetime CPU time is not usage over this window.
+                before == null -> 0L
+                // A thread missing from the previous list was created during the window.
+                else -> total - (before[thread.id]?.let { it.userNanos + it.systemNanos } ?: 0L)
+            }
             ThreadReport(
                 id = thread.id,
                 name = thread.name,
@@ -186,12 +190,14 @@ internal class SystemSampler(
         val elapsed = mark - previousMark
         val seconds = elapsed.safeSeconds()
 
-        val coreDeltas = raw.coreTicks.mapIndexed { index, ticks ->
-            ticksDelta(ticks, prev.coreTicks.getOrNull(index), raw.tickCounterBits)
+        // Matched by number: Linux lists online cores only, so positions shift when one goes or returns.
+        val previousCores = prev.coreIds.zip(prev.coreTicks).toMap()
+        val coreDeltas = raw.coreIds.zip(raw.coreTicks) { id, ticks ->
+            ticksDelta(ticks, previousCores[id], raw.tickCounterBits)
         }
-        val cores = coreDeltas.mapIndexed { index, delta ->
+        val cores = raw.coreIds.zip(coreDeltas) { id, delta ->
             val b = Breakdown.of(delta)
-            CoreUsage(index, b.usage, b.user, b.system, b.idle)
+            CoreUsage(id, b.usage, b.user, b.system, b.idle)
         }
         val total = Breakdown.of(coreDeltas.fold(CpuTicks(0, 0, 0, 0), ::plus))
 
@@ -251,18 +257,19 @@ internal class SystemSampler(
     }
 }
 
-/** Per-field difference; a core missing from the previous sample is measured since boot. */
+/** Per-field difference; zero for a core missing from the previous sample, which has no window yet. */
 private fun ticksDelta(current: CpuTicks, previous: CpuTicks?, bits: Int): CpuTicks {
-    fun d(now: Long, before: Long?) = tickDelta(now, before ?: 0L, bits)
+    if (previous == null) return CpuTicks(0, 0, 0, 0)
+    fun d(now: Long, before: Long) = tickDelta(now, before, bits)
     return CpuTicks(
-        user = d(current.user, previous?.user),
-        nice = d(current.nice, previous?.nice),
-        system = d(current.system, previous?.system),
-        idle = d(current.idle, previous?.idle),
-        ioWait = d(current.ioWait, previous?.ioWait),
-        irq = d(current.irq, previous?.irq),
-        softIrq = d(current.softIrq, previous?.softIrq),
-        steal = d(current.steal, previous?.steal),
+        user = d(current.user, previous.user),
+        nice = d(current.nice, previous.nice),
+        system = d(current.system, previous.system),
+        idle = d(current.idle, previous.idle),
+        ioWait = d(current.ioWait, previous.ioWait),
+        irq = d(current.irq, previous.irq),
+        softIrq = d(current.softIrq, previous.softIrq),
+        steal = d(current.steal, previous.steal),
     )
 }
 

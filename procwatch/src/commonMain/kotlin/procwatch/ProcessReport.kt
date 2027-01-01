@@ -157,7 +157,8 @@ public data class ProcessDisk(
  * @property state current scheduling state.
  * @property userTime CPU time spent in user mode.
  * @property systemTime CPU time spent in the kernel.
- * @property usagePercent CPU utilisation of this thread over the window (100 % = one full core).
+ * @property usagePercent CPU utilisation of this thread over the window (100 % = one full core);
+ *   0 when the previous sample had no thread list to compare with.
  * @property lastCpu Linux only: index of the logical core the thread last ran on; `null` on macOS.
  */
 public data class ThreadReport(
