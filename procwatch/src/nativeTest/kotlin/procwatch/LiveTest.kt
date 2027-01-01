@@ -23,27 +23,34 @@ class LiveTest {
 
     @Test
     fun measuresTheCurrentProcess() = runBlocking {
+        // Linux counts CPU time in whole ticks of 10 ms, separately for user and kernel mode, so a process
+        // that has just started may still show zero. 50 ms is more than one tick of either kind.
+        useCpuTime(50.milliseconds)
         val report = ProcWatch.measure(self, MonitorOptions(interval = 200.milliseconds, collectThreads = true))
         assertEquals(self, report.pid)
-        assertTrue(report.info.name.isNotEmpty())
-        assertTrue(report.info.executablePath?.isNotEmpty() ?: true)
-        assertTrue(report.info.state != RunState.ZOMBIE)
-        assertTrue(report.memory.residentBytes > 0)
-        assertTrue(report.memory.virtualBytes >= report.memory.residentBytes)
-        assertTrue(report.cpu.totalTime.isPositive())
-        assertTrue(report.threadCount >= 1)
+        assertTrue(report.info.name.isNotEmpty(), "empty name")
+        assertTrue(report.info.executablePath?.isNotEmpty() ?: true, "empty executable path")
+        assertTrue(report.info.state != RunState.ZOMBIE, "state ${report.info.state}")
+        val memory = report.memory
+        assertTrue(memory.residentBytes > 0, "resident ${memory.residentBytes}")
+        assertTrue(
+            memory.virtualBytes >= memory.residentBytes,
+            "virtual ${memory.virtualBytes}, resident ${memory.residentBytes}",
+        )
+        assertTrue(report.cpu.totalTime.isPositive(), "CPU time ${report.cpu.totalTime}")
+        assertTrue(report.threadCount >= 1, "threads ${report.threadCount}")
         assertEquals(report.threadCount.toDouble(), assertNotNull(report.threads).size.toDouble(), report.threadCount * 0.5)
-        assertTrue(assertNotNull(report.openFileDescriptors) >= 3)
-        assertTrue(report.elapsed >= 150.milliseconds)
+        assertTrue(assertNotNull(report.openFileDescriptors) >= 3, "descriptors ${report.openFileDescriptors}")
+        assertTrue(report.elapsed >= 150.milliseconds, "elapsed ${report.elapsed}")
 
         val system = assertNotNull(report.system)
         assertEquals(ProcWatch.systemInfo().logicalCores, system.cpu.cores.size)
-        assertTrue(system.cpu.usagePercent in 0.0..100.0)
-        assertTrue(system.memory.totalBytes > 0)
-        assertTrue(system.memory.availableBytes in 0..system.memory.totalBytes)
-        assertTrue(system.uptime.isPositive())
-        assertTrue(system.network.interfaces.any { it.isLoopback })
-        assertTrue(report.summary().startsWith("pid $self "))
+        assertTrue(system.cpu.usagePercent in 0.0..100.0, "machine CPU ${system.cpu.usagePercent}")
+        assertTrue(system.memory.totalBytes > 0, "total memory ${system.memory.totalBytes}")
+        assertTrue(system.memory.availableBytes in 0..system.memory.totalBytes, "memory ${system.memory}")
+        assertTrue(system.uptime.isPositive(), "uptime ${system.uptime}")
+        assertTrue(system.network.interfaces.any { it.isLoopback }, "interfaces ${system.network.interfaces}")
+        assertTrue(report.summary().startsWith("pid $self "), report.summary())
     }
 
     @Test
@@ -121,15 +128,26 @@ class LiveTest {
     @Test
     fun watchCompletesWhenTheProcessExits() = runBlocking {
         val pid = spawnSleep(1)
-        assertTrue(ProcWatch.isAlive(pid))
+        assertTrue(ProcWatch.isAlive(pid), "sleep $pid is not alive")
         val reports = withTimeout(15.seconds) {
             ProcWatch.watch(pid, MonitorOptions(interval = 200.milliseconds, collectSystem = false)).toList()
         }
-        assertTrue(reports.isNotEmpty())
-        assertTrue(reports.all { it.pid == pid && it.info.name.contains("sleep") })
-        assertTrue(!ProcWatch.isAlive(pid))
+        assertTrue(reports.isNotEmpty(), "no reports")
+        assertTrue(reports.all { it.pid == pid && it.info.name.contains("sleep") }, "reports ${reports.map { it.summary() }}")
+        assertTrue(!ProcWatch.isAlive(pid), "sleep $pid is still alive")
         val monitor = runCatching { ProcWatch.monitor(pid) }
-        assertTrue(monitor.exceptionOrNull() is ProcessNotFoundException)
+        assertTrue(monitor.exceptionOrNull() is ProcessNotFoundException, "monitor $monitor")
+    }
+
+    @Test
+    fun zombieIsNotAlive() = runBlocking<Unit> {
+        ZombieProcess().use { zombie ->
+            withTimeout(10.seconds) {
+                while (ProcWatch.isAlive(zombie.pid)) kotlinx.coroutines.delay(20)
+            }
+            assertTrue(zombie.exists(), "process ${zombie.pid} was reaped, so this was no zombie")
+            assertFailsWith<ProcessNotFoundException> { ProcWatch.monitor(zombie.pid) }
+        }
     }
 
     @Test

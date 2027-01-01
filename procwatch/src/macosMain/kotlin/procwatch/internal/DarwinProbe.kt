@@ -160,12 +160,13 @@ internal class DarwinProbe : PlatformProbe {
 
     override fun isAlive(pid: Int): Boolean {
         if (!posixProcessExists(pid)) return false
-        memScoped {
+        return memScoped {
             val info = alloc<proc_bsdshortinfo>()
             val size = sizeOf<proc_bsdshortinfo>().toInt()
-            if (proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0u, info.ptr, size) == size) return info.pbsi_status != SZOMB
+            // `kill` succeeds for a zombie, and only a non-zero argument makes this call find one as well.
+            if (proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 1u, info.ptr, size) == size) info.pbsi_status != SZOMB
+            else errno != ESRCH
         }
-        return true
     }
 
     override fun systemInfo(): SystemInfo {
